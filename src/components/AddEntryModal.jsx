@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useSubstances } from '../hooks/useSubstances';
 import { useDoseLog } from '../hooks/useDoseLog';
-import { findInteractions, severityLabel } from './InteractionChecker';
+import { findInteractions, severityLabel } from '../data/interactions';
 import { minuteKey } from '../utils/date';
 
 const ROUTES = ['oral', 'sublingual', 'smoked', 'vaped', 'insufflated', 'topical', 'IV', 'IM'];

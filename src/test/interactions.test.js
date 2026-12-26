@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SUBSTANCES } from '../data/substances';
 import { CLASSES } from '../data/drugClasses';
-import { findInteractions } from '../components/InteractionChecker';
+import { findInteractions } from '../data/interactions';
 
 const get = (id) => SUBSTANCES.find((s) => s.id === id);
 const direct = (a, b) => findInteractions(get(a), get(b)).filter((r) => r.source !== 'shared');

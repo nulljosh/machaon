@@ -39,14 +39,12 @@ struct InteractionCheckerView: View {
                 if substanceA != nil && substanceB != nil {
                     if results.isEmpty {
                         HStack {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
-                            Text("No known interactions found")
-                                .foregroundStyle(.green)
+                            Image(systemName: "info.circle")
+                            Text("Our list has no entry for this pair. That does not mean they are safe together. Ask a pharmacist.")
                         }
                         .padding()
                         .frame(maxWidth: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.green.opacity(0.1)))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.quaternary))
                     } else {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Interactions")

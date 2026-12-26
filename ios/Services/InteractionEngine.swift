@@ -33,50 +33,80 @@ struct InteractionResult: Identifiable, Sendable {
     let description: String
 }
 
+// The same rules as findInteractions in src/data/interactions.js. The groups come from scripts/drug-classes.mjs.
 enum InteractionEngine {
+    private static let majorKeywords = [
+        "fatal", "dangerous", "avoid", "seizure", "life-threatening",
+        "contraindicat", "serotonin syndrome", "respiratory depression", "hypertensive crisis", "major bleeding",
+        "hyperkalemia", "toxicity risk"
+    ]
+    private static let moderateKeywords = [
+        "potentiat", "reduce", "increase", "decrease", "bleeding",
+        "additive", "hypotension", "toxicity", "inhibit", "enhance",
+        "blunt"
+    ]
+
     static func classify(_ text: String) -> Severity {
         let lowered = text.lowercased()
-        let majorKeywords = [
-            "fatal", "death", "seizure", "serotonin syndrome",
-            "contraindicated", "avoid combination", "dangerous",
-            "risk of death", "hypertensive crisis"
-        ]
-        if majorKeywords.contains(where: { lowered.contains($0) }) {
+        if majorKeywords.contains(where: lowered.contains) || lowered.matches("(blood thinners|warfarin|anticoagulants).*bleed") {
             return .major
         }
+        return moderateKeywords.contains(where: lowered.contains) ? .moderate : .minor
+    }
 
-        let moderateKeywords = [
-            "potentiates", "increases", "reduces", "inhibits",
-            "enhances", "amplifies", "blunted", "diminishes"
-        ]
-        if moderateKeywords.contains(where: { lowered.contains($0) }) {
-            return .moderate
-        }
+    /// "Turmeric / Curcumin" and "Dextromethorphan (OTC)" are written in warnings as one plain name.
+    private static func names(of substance: BuiltInSubstance) -> [String] {
+        substance.name.lowercased()
+            .replacingOccurrences(of: "\\(.*?\\)", with: "", options: .regularExpression)
+            .components(separatedBy: " / ")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
 
-        return .minor
+    /// A warning is about a substance if it names it, or opens with a group it belongs to.
+    static func mentions(_ warning: String, _ substance: BuiltInSubstance) -> Bool {
+        let lowered = warning.lowercased()
+        if names(of: substance).contains(where: {
+            lowered.matches("(^|[^a-z0-9])\(NSRegularExpression.escapedPattern(for: $0))($|[^a-z0-9])")
+        }) { return true }
+        let target = target(of: warning)
+        if substance.category == .medication, target.matches("\\b(most|oral) medications") { return true }
+        return drugClasses.contains { $0.ids.contains(substance.id) && target.matches($0.words) }
+    }
+
+    /// What a warning is about: the words before its bracket.
+    private static func target(of warning: String) -> String {
+        String(warning.lowercased().prefix { $0 != "(" }).trimmingCharacters(in: .whitespaces)
     }
 
     static func check(_ a: BuiltInSubstance, _ b: BuiltInSubstance) -> [InteractionResult] {
-        var results: [InteractionResult] = []
+        guard a.id != b.id else { return [] }
+        var found = a.interactions.filter { mentions($0, b) }
+        for warning in b.interactions where mentions(warning, a) && !found.contains(where: { $0.lowercased() == warning.lowercased() }) {
+            found.append(warning)
+        }
+        var results = found.map { InteractionResult(severity: classify($0), description: $0) }
 
-        for interaction in a.interactions {
-            if interaction.localizedCaseInsensitiveContains(b.name) {
-                let severity = classify(interaction)
-                results.append(InteractionResult(severity: severity, description: interaction))
+        // Both warn about the same third thing, such as MAOIs.
+        for first in a.interactions {
+            for second in b.interactions where target(of: first) == target(of: second) {
+                let shared = target(of: first)
+                if shared == a.name.lowercased() || shared == b.name.lowercased() { continue }
+                if results.contains(where: { $0.description.lowercased().contains(shared) }) { continue }
+                results.append(InteractionResult(
+                    severity: classify(first + " " + second),
+                    description: "Both interact with \(shared): \"\(first)\" / \"\(second)\""
+                ))
             }
         }
 
-        for interaction in b.interactions {
-            if interaction.localizedCaseInsensitiveContains(a.name) {
-                let desc = interaction
-                let alreadyFound = results.contains { $0.description == desc }
-                if !alreadyFound {
-                    let severity = classify(interaction)
-                    results.append(InteractionResult(severity: severity, description: desc))
-                }
-            }
-        }
-
-        return results.sorted { $0.severity > $1.severity }
+        // Worst first, and otherwise in the order found: sorted(by:) alone does not promise that.
+        return results.enumerated()
+            .sorted { ($1.element.severity, $0.offset) < ($0.element.severity, $1.offset) }
+            .map(\.element)
     }
+}
+
+private extension String {
+    func matches(_ pattern: String) -> Bool { range(of: pattern, options: .regularExpression) != nil }
 }
