@@ -32,7 +32,8 @@ Migrated from Vercel to Cloudflare Pages 2026-08-06. Direct-upload via `wrangler
 - src/App.jsx: App shell with routing, OS-aware theme (auto dark/light + manual toggle), nav.
 - src/main.jsx: React entry point.
 - src/pages/Dashboard.jsx: Active stack and recent dose entries.
-- src/components/InteractionChecker.jsx: Interaction checker logic and UI.
+- src/data/interactions.js: Interaction checker logic. The drug groups are in src/data/drugClasses.js; after changing either, or substances.js, run `node scripts/drug-classes.mjs` to copy them to the iPhone and Android apps.
+- src/components/InteractionChecker.jsx: Its page.
 - src/data/substances.js: Substance dataset with harm reduction notes and interactions.
 - src/index.css: Full design system (portfolio vibe tokens).
 - src/design-tokens.css: Token reference (vibed from heyitsmejosh.com).

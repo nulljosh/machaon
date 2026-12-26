@@ -19,6 +19,18 @@ final class InteractionEngineTests: XCTestCase {
         XCTAssertTrue(results.contains { $0.description.contains("Psilocybin (blunted effects)") })
     }
 
+    /// The data warns about these by group ("Blood thinners", "SSRIs"), never by name.
+    func testDangerousPairsAreMajorBothWaysRound() throws {
+        for (a, b) in [
+            ("warfarin", "aspirin"), ("warfarin", "ibuprofen"), ("sertraline", "mdma"), ("fluoxetine", "tramadol"),
+            ("sildenafil", "poppers"), ("alprazolam", "oxycodone"), ("lithium", "ibuprofen"), ("potassium", "spironolactone")
+        ] {
+            let first = try XCTUnwrap(SubstanceDatabase.find(id: a)), second = try XCTUnwrap(SubstanceDatabase.find(id: b))
+            XCTAssertEqual(InteractionEngine.check(first, second).first?.severity, .major, "\(a) + \(b)")
+            XCTAssertEqual(InteractionEngine.check(second, first).first?.severity, .major, "\(b) + \(a)")
+        }
+    }
+
     func testCheckNoKnownInteractionReturnsEmpty() {
         guard let caffeine = SubstanceDatabase.find(id: "caffeine"),
               let vitaminC = SubstanceDatabase.find(id: "vitamin-c") else {
@@ -38,9 +50,11 @@ final class InteractionEngineTests: XCTestCase {
         let forward = InteractionEngine.check(sertraline, psilocybin)
         let reverse = InteractionEngine.check(psilocybin, sertraline)
 
-        let forwardSet = Set(forward.map { "\($0.severity.rawValue)|\($0.description)" })
-        let reverseSet = Set(reverse.map { "\($0.severity.rawValue)|\($0.description)" })
-        XCTAssertEqual(forwardSet, reverseSet)
+        // A shared warning quotes the first substance first, so only its severity is the same both ways.
+        func summary(_ results: [InteractionResult]) -> [String] {
+            results.map { "\($0.severity.rawValue)|\($0.description.hasPrefix("Both interact with") ? "shared" : $0.description)" }.sorted()
+        }
+        XCTAssertEqual(summary(forward), summary(reverse))
     }
 
     func testSeverityKeywordsFatal() {

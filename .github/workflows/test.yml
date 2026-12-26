@@ -20,6 +20,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - run: node scripts/drug-classes.mjs --check   # the iPhone and Android checkers match the web's
 
   docs:
     runs-on: ubuntu-latest

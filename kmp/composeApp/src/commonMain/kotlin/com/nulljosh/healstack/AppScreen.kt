@@ -55,7 +55,7 @@ fun AppScreen() {
                     Text("[${severityLabel(r.severity)}] ${r.text}", modifier = Modifier.padding(top = 4.dp))
                 }
                 if (pickA != null && pickB != null && interactions.isEmpty()) {
-                    Text("No known interactions found.", modifier = Modifier.padding(top = 4.dp))
+                    Text("Our list has no entry for this pair. That does not mean they are safe together. Ask a pharmacist.", modifier = Modifier.padding(top = 4.dp))
                 }
             }
             LazyColumn(

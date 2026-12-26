@@ -23,6 +23,14 @@ class SubstancesTest {
         }
     }
 
+    // The data warns about these by group ("Blood thinners", "SSRIs"), never by name.
+    @Test fun dangerousPairsAreMajor() {
+        for ((a, b) in listOf("warfarin" to "aspirin", "warfarin" to "ibuprofen", "sertraline" to "mdma", "sildenafil" to "poppers", "potassium" to "spironolactone")) {
+            assertEquals(Severity.MAJOR, findInteractions(getSubstance(a), getSubstance(b)).firstOrNull()?.severity, "$a + $b")
+            assertEquals(Severity.MAJOR, findInteractions(getSubstance(b), getSubstance(a)).firstOrNull()?.severity, "$b + $a")
+        }
+    }
+
     @Test fun sameSubstanceHasNoInteraction() {
         val cannabis = getSubstance("cannabis")!!
         assertTrue(findInteractions(cannabis, cannabis).isEmpty())

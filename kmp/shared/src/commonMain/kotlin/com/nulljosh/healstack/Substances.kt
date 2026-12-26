@@ -32,7 +32,7 @@ fun searchSubstances(query: String): List<Substance> {
 
 fun getSubstance(id: String): Substance? = SUBSTANCES.find { it.id == id }
 
-// Ported from src/components/InteractionChecker.jsx.
+// Ported from src/data/interactions.js.
 
 enum class Severity { MAJOR, MODERATE, MINOR }
 
@@ -40,17 +40,35 @@ fun severityLabel(s: Severity): String = when (s) {
     Severity.MAJOR -> "Major"; Severity.MODERATE -> "Moderate"; Severity.MINOR -> "Minor"
 }
 
-private val MAJOR_KEYWORDS = listOf("fatal", "dangerous", "avoid", "seizure")
-private val MODERATE_KEYWORDS = listOf("potentiates", "reduces", "increases")
+private val MAJOR_KEYWORDS = listOf(
+    "fatal", "death", "dangerous", "avoid", "seizure", "life-threatening",
+    "contraindicat", "serotonin syndrome", "respiratory depression", "hypertensive crisis", "major bleeding",
+    "hyperkalemia", "toxicity risk",
+)
+private val MODERATE_KEYWORDS = listOf("potentiat", "reduce", "increase", "decrease", "bleeding", "additive", "hypotension", "toxicity", "inhibit", "enhance", "blunt", "double", "raise", "elevat", "lower", "worsen")
+private val BLEEDING = Regex("(blood thinners|warfarin|anticoagulants).*bleed")
 
 private fun classifySeverity(text: String): Severity {
     val lower = text.lowercase()
-    if (MAJOR_KEYWORDS.any { lower.contains(it) }) return Severity.MAJOR
+    if (MAJOR_KEYWORDS.any { lower.contains(it) } || BLEEDING.containsMatchIn(lower)) return Severity.MAJOR
     if (MODERATE_KEYWORDS.any { lower.contains(it) }) return Severity.MODERATE
     return Severity.MINOR
 }
 
 data class InteractionResult(val text: String, val source: String, val severity: Severity)
+
+private val BRACKETS = Regex("\\(.*?\\)")
+private val ANY_MEDICATION = Regex("\\b(most|oral) medications")
+
+// A warning is about a substance if it names it, or opens with a group it belongs to (scripts/drug-classes.mjs).
+private fun mentions(warning: String, s: Substance): Boolean {
+    val lower = warning.lowercase()
+    val names = s.name.lowercase().replace(BRACKETS, "").split(" / ").map { it.trim() }.filter { it.isNotEmpty() }
+    if (names.any { Regex("(^|[^a-z0-9])${Regex.escape(it)}($|[^a-z0-9])").containsMatchIn(lower) }) return true
+    val target = lower.substringBefore("(")
+    if (s.category == "medication" && ANY_MEDICATION.containsMatchIn(target)) return true
+    return DRUG_CLASSES.any { (words, ids) -> s.id in ids && words.containsMatchIn(target) }
+}
 
 private val LEADING_CLAUSE = Regex("^([^(]+)")
 
@@ -59,15 +77,13 @@ fun findInteractions(a: Substance?, b: Substance?): List<InteractionResult> {
     val results = mutableListOf<InteractionResult>()
 
     for (interaction in a.interactions) {
-        val lower = interaction.lowercase()
-        if (lower.contains(b.name.lowercase()) || lower.contains(b.category.lowercase())) {
+        if (mentions(interaction, b)) {
             results.add(InteractionResult(interaction, a.name, classifySeverity(interaction)))
         }
     }
 
     for (interaction in b.interactions) {
-        val lower = interaction.lowercase()
-        if (lower.contains(a.name.lowercase()) || lower.contains(a.category.lowercase())) {
+        if (mentions(interaction, a)) {
             val alreadyFound = results.any { it.text.lowercase() == interaction.lowercase() }
             if (!alreadyFound) results.add(InteractionResult(interaction, b.name, classifySeverity(interaction)))
         }
