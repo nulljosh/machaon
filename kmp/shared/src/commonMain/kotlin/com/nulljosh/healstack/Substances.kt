@@ -41,11 +41,11 @@ fun severityLabel(s: Severity): String = when (s) {
 }
 
 private val MAJOR_KEYWORDS = listOf(
-    "fatal", "dangerous", "avoid", "seizure", "life-threatening",
+    "fatal", "death", "dangerous", "avoid", "seizure", "life-threatening",
     "contraindicat", "serotonin syndrome", "respiratory depression", "hypertensive crisis", "major bleeding",
     "hyperkalemia", "toxicity risk",
 )
-private val MODERATE_KEYWORDS = listOf("potentiat", "reduce", "increase", "decrease", "bleeding", "additive", "hypotension", "toxicity", "inhibit", "enhance", "blunt")
+private val MODERATE_KEYWORDS = listOf("potentiat", "reduce", "increase", "decrease", "bleeding", "additive", "hypotension", "toxicity", "inhibit", "enhance", "blunt", "double", "raise", "elevat", "lower", "worsen")
 private val BLEEDING = Regex("(blood thinners|warfarin|anticoagulants).*bleed")
 
 private fun classifySeverity(text: String): Severity {

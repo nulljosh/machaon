@@ -1,7 +1,7 @@
 import { CLASSES } from './drugClasses.js';
 
-const MAJOR_KEYWORDS = ['fatal', 'dangerous', 'avoid', 'seizure', 'life-threatening', 'contraindicat', 'serotonin syndrome', 'respiratory depression', 'hypertensive crisis', 'major bleeding', 'hyperkalemia', 'toxicity risk'];
-const MODERATE_KEYWORDS = ['potentiat', 'reduce', 'increase', 'decrease', 'bleeding', 'additive', 'hypotension', 'toxicity', 'inhibit', 'enhance', 'blunt'];
+const MAJOR_KEYWORDS = ['fatal', 'death', 'dangerous', 'avoid', 'seizure', 'life-threatening', 'contraindicat', 'serotonin syndrome', 'respiratory depression', 'hypertensive crisis', 'major bleeding', 'hyperkalemia', 'toxicity risk'];
+const MODERATE_KEYWORDS = ['potentiat', 'reduce', 'increase', 'decrease', 'bleeding', 'additive', 'hypotension', 'toxicity', 'inhibit', 'enhance', 'blunt', 'double', 'raise', 'elevat', 'lower', 'worsen'];
 
 // "Turmeric / Curcumin" and "Dextromethorphan (OTC)" are written in warnings as one plain name.
 const namesOf = (s) => s.name.toLowerCase().replace(/\(.*?\)/g, '').split(' / ').map(n => n.trim()).filter(Boolean);

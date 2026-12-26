@@ -36,14 +36,14 @@ struct InteractionResult: Identifiable, Sendable {
 // The same rules as findInteractions in src/data/interactions.js. The groups come from scripts/drug-classes.mjs.
 enum InteractionEngine {
     private static let majorKeywords = [
-        "fatal", "dangerous", "avoid", "seizure", "life-threatening",
+        "fatal", "death", "dangerous", "avoid", "seizure", "life-threatening",
         "contraindicat", "serotonin syndrome", "respiratory depression", "hypertensive crisis", "major bleeding",
         "hyperkalemia", "toxicity risk"
     ]
     private static let moderateKeywords = [
         "potentiat", "reduce", "increase", "decrease", "bleeding",
         "additive", "hypotension", "toxicity", "inhibit", "enhance",
-        "blunt"
+        "blunt", "double", "raise", "elevat", "lower", "worsen"
     ]
 
     static func classify(_ text: String) -> Severity {

@@ -50,9 +50,11 @@ final class InteractionEngineTests: XCTestCase {
         let forward = InteractionEngine.check(sertraline, psilocybin)
         let reverse = InteractionEngine.check(psilocybin, sertraline)
 
-        let forwardSet = Set(forward.map { "\($0.severity.rawValue)|\($0.description)" })
-        let reverseSet = Set(reverse.map { "\($0.severity.rawValue)|\($0.description)" })
-        XCTAssertEqual(forwardSet, reverseSet)
+        // A shared warning quotes the first substance first, so only its severity is the same both ways.
+        func summary(_ results: [InteractionResult]) -> [String] {
+            results.map { "\($0.severity.rawValue)|\($0.description.hasPrefix("Both interact with") ? "shared" : $0.description)" }.sorted()
+        }
+        XCTAssertEqual(summary(forward), summary(reverse))
     }
 
     func testSeverityKeywordsFatal() {
