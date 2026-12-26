@@ -1,12 +1,26 @@
 import { useState, useMemo } from 'react';
 import { SUBSTANCES } from '../data/substances';
+import { CLASSES } from '../data/drugClasses';
 
-const MAJOR_KEYWORDS = ['fatal', 'dangerous', 'avoid', 'seizure'];
-const MODERATE_KEYWORDS = ['potentiates', 'reduces', 'increases'];
+const MAJOR_KEYWORDS = ['fatal', 'dangerous', 'avoid', 'seizure', 'life-threatening', 'contraindicat', 'serotonin syndrome', 'respiratory depression', 'hypertensive crisis', 'major bleeding', 'hyperkalemia', 'toxicity risk'];
+const MODERATE_KEYWORDS = ['potentiat', 'reduce', 'increase', 'decrease', 'bleeding', 'additive', 'hypotension', 'toxicity', 'inhibit', 'enhance', 'blunt'];
+
+// "Turmeric / Curcumin" and "Dextromethorphan (OTC)" are written in warnings as one plain name.
+const namesOf = (s) => s.name.toLowerCase().replace(/\(.*?\)/g, '').split(' / ').map(n => n.trim()).filter(Boolean);
+const hasWord = (text, word) => new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`).test(text);
+
+// A warning is about a substance if it names it, or opens with a group it belongs to.
+function mentions(warning, s) {
+  const lower = warning.toLowerCase();
+  if (namesOf(s).some(n => hasWord(lower, n))) return true;
+  const target = lower.split('(')[0];
+  if (s.category === 'medication' && /\b(most|oral) medications/.test(target)) return true;
+  return CLASSES.some(([words, ids]) => words.test(target) && ids.includes(s.id));
+}
 
 function classifySeverity(interactionText) {
   const lower = interactionText.toLowerCase();
-  if (MAJOR_KEYWORDS.some(kw => lower.includes(kw))) return 'major';
+  if (MAJOR_KEYWORDS.some(kw => lower.includes(kw)) || /(blood thinners|warfarin|anticoagulants).*bleed/.test(lower)) return 'major';
   if (MODERATE_KEYWORDS.some(kw => lower.includes(kw))) return 'moderate';
   return 'minor';
 }
@@ -24,10 +38,7 @@ export function findInteractions(substanceA, substanceB) {
 
   // Check A's interactions for mentions of B
   for (const interaction of substanceA.interactions) {
-    const lower = interaction.toLowerCase();
-    const bName = substanceB.name.toLowerCase();
-    const bCategory = substanceB.category.toLowerCase();
-    if (lower.includes(bName) || lower.includes(bCategory)) {
+    if (mentions(interaction, substanceB)) {
       results.push({
         text: interaction,
         source: substanceA.name,
@@ -38,10 +49,7 @@ export function findInteractions(substanceA, substanceB) {
 
   // Check B's interactions for mentions of A
   for (const interaction of substanceB.interactions) {
-    const lower = interaction.toLowerCase();
-    const aName = substanceA.name.toLowerCase();
-    const aCategory = substanceA.category.toLowerCase();
-    if (lower.includes(aName) || lower.includes(aCategory)) {
+    if (mentions(interaction, substanceA)) {
       // Deduplicate: skip if same text already found
       const alreadyFound = results.some(
         r => r.text.toLowerCase() === interaction.toLowerCase()
@@ -186,14 +194,15 @@ export default function InteractionChecker() {
         <div className="interaction-result interaction-result--none" style={{ marginTop: 16 }}>
           <div className="interaction-result-header">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="11" x2="12" y2="16" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
             </svg>
-            <span>No known interactions</span>
+            <span>Nothing listed for this pair</span>
           </div>
           <p className="interaction-result-note">
-            No direct interactions found between {substanceA.name} and {substanceB.name}.
-            This does not guarantee safety, always consult a healthcare provider.
+            Our list has no entry for {substanceA.name} with {substanceB.name}.
+            That does not mean they are safe together. Ask a pharmacist.
           </p>
         </div>
       )}
